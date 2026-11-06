@@ -1,1 +1,3 @@
-Welcome to the Wiki2Code wiki!
+# Wiki2Code
+
+A new way to vibe code software wiki-first
