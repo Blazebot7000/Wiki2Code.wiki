@@ -9,11 +9,9 @@ three ways: update the wiki, change the code, or dismiss it.
 Choose **Review wiki** in the [Workspace](Workspace) top bar. The selected model is sent with the
 request; if neither the UI nor the caller supplies one, the saved model selection is used.
 
-A review cannot start when:
-
-- no AI provider is connected,
-- the repository has no wiki pages,
-- another review for the repository is already queued or running.
+The request fails when no AI provider is connected or the repository has no wiki pages. The
+workspace also disables **Review wiki** while a review is queued or running, and the automatic
+watcher defers a new review when one is already active.
 
 The review runs in the background. The top strip shows the current stage, progress, and a
 **Cancel** button, and the workspace polls for updates every two seconds in addition to the

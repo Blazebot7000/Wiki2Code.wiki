@@ -21,8 +21,7 @@ While a job is running, clicking the backdrop does nothing, so an accidental cli
 progress. The close button and the background action still work; the job continues and the live
 chip remains in the top bar.
 
-The workspace refreshes the job every two seconds while it is running and also receives recent
-jobs in the event digest.
+The workspace refreshes the job every two seconds while it is running.
 
 ## Stages
 
