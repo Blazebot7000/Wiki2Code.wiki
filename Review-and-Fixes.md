@@ -6,12 +6,16 @@ three ways: update the wiki, change the code, or dismiss it.
 
 ## Starting a review
 
-Choose **Review wiki** in the [Workspace](Workspace) top bar. The selected model is sent with the
-request; if neither the UI nor the caller supplies one, the saved model selection is used.
+Choose **Review wiki** in the [Workspace](Workspace) top bar. It is the blue button with a gold ★
+and the tooltip `Runs AI and may incur provider costs`, because it calls a paid model. Reviews
+start only from an explicit action: connecting a repository, pressing **Sync**, and starting the
+app never start one. The selected model is sent with the request; if neither the UI nor the
+caller supplies one, the saved model selection is used.
 
 The request fails when no AI provider is connected or the repository has no wiki pages. The
-workspace also disables **Review wiki** while a review is queued or running, and the automatic
-watcher defers a new review when one is already active.
+workspace also disables **Review wiki** while a review is queued or running. The review API
+accepts `incremental` and `changedPaths` to narrow a run, but the desktop UI always requests a
+full review.
 
 The review runs in the background. The top strip shows the current stage, progress, and a
 **Cancel** button, and the workspace polls for updates every two seconds in addition to the
@@ -78,6 +82,9 @@ scrolls, or with the close button. The card contains:
 
 ## Actions
 
+Both fix actions call a model, so each is a blue button with a gold ★ and the tooltip `Runs AI
+and may incur provider costs`. **Dismiss** does not call AI.
+
 ### Update wiki to match code
 
 This rewrites the single highlighted markdown block so it describes the implementation.
@@ -122,20 +129,29 @@ The plan step is also available on its own as `POST /api/highlights/:id/plan-cod
 Later reviews preserve resolved and dismissed records; if the same block is still wrong, a new
 open finding can be created alongside them.
 
-## Staleness and incremental reviews
+## Staleness and manual sync
 
-The commit watcher in sync-svc keeps findings current:
+`sync-svc` does not run timers. It only responds when you press **Sync**. For that one tick,
+github-svc:
 
-- When code changes, every `open` finding whose `codeRefs` match a changed path becomes `stale`.
-  The card explains that the code changed since the finding was recorded.
-- A code change starts an incremental review narrowed to blocks whose terms match the changed
-  paths. If no blocks match, the job completes with **Nothing to review** and existing highlights
-  are left alone.
-- A wiki change starts a review with no path filter, so all blocks are considered.
-- If a review is already running, the new one stays pending and is retried on the next watcher
-  tick. It is not dropped.
-- If the review cannot start (for example, no provider), the change remains pending and is
-  retried.
+- retries missing code or wiki clones,
+- compares remote SHAs with the stored SHAs,
+- fetches and resets a local clone when its remote changed,
+- returns whether code and/or wiki changed and which code paths changed.
+
+Then sync-svc:
+
+- marks every `open` finding whose `codeRefs` match a changed path as `stale`; the card explains
+  that the code changed since the finding was recorded,
+- records the new SHAs and the check time in sync state,
+- clears any pending-review flags.
+
+Sync never starts a review, so a change does not spend tokens on its own. New results appear only
+after you press **Review wiki**. Wiki changes are visible immediately after a sync; existing
+findings are replaced the next time a review runs for that page.
+
+The review API still accepts `incremental` and `changedPaths` for callers that want a narrower
+run; the desktop UI does not use them.
 
 ## Limitations
 

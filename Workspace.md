@@ -30,9 +30,9 @@ repository.
 - One tab per connected repository showing owner, name, and either the page count or
   `wiki pending`.
 - Clicking a tab makes that repository active. The app records the choice with
-  `POST /api/repos/:repoId/activate`, then loads its wiki pages and watcher state.
-- The **×** button disconnects the repository after a confirmation. Disconnecting stops its
-  watcher, deletes both local clones, and clears its findings. If it was active, the first
+  `POST /api/repos/:repoId/activate`, then loads its wiki pages and manual-sync state.
+- The **×** button disconnects the repository after a confirmation. Disconnecting clears its
+  sync state, deletes both local clones, and clears its findings. If it was active, the first
   remaining repository becomes active.
 - **Reset setup** asks for confirmation, then signs out, removes providers, repositories,
   clones, and findings, and returns to the [Setup Wizard](Setup-Wizard).
@@ -45,16 +45,24 @@ From left to right:
 - **Repository and page title** — the active repository's `owner/name` and the current page title.
 - **Live development chip** — appears while a code-fix job is running, shows the current stage,
   and reopens the [Dev Cycle Job](Dev-Cycle-Job) dialog.
-- **Sync badge** — shows when the watcher last checked the repository.
-- **Sync** — runs an immediate watcher tick, refreshes both local clones from GitHub, reloads the
-  page list and highlights, and shows a confirmation toast. Use this after creating the first
-  wiki page or pushing changes outside the app.
+- **Sync badge** — shows when you last pressed **Sync**, or **Not synced yet** before the first
+  manual sync. Its tooltip reads `Last manual sync`.
+- **Sync** — the only way syncing starts. It polls GitHub once, refreshes both local clones,
+  reloads the page list and highlights, and shows a confirmation toast. Use it after creating the
+  first wiki page or pushing changes outside the app. Nothing polls repositories on a timer, and
+  syncing never starts an AI review.
 - **Settings** — opens the [Model Settings](Model-Settings) dialog, where you can hide models and
   connect or remove AI providers. It is a separate button from the model dropdown.
 - **Model dropdown** — grouped picker for the model used by reviews, wiki rewrites, and code
-  plans. It is disabled while a review is running.
-- **Review wiki** — starts a full review of the active repository. It is disabled when there is
-  no active repository or a review is already queued/running.
+  plans. It is disabled while a review is running. Long labels are truncated in the layout, so
+  hovering the trigger or an option shows the full model name in a tooltip.
+- **Review wiki** — starts a full review of the active repository. It is an AI action, so it is a
+  blue button with a gold ★ and the tooltip `Runs AI and may incur provider costs`. It is disabled
+  when there is no active repository or a review is already queued/running.
+
+Every action that calls a model costs money. In the workspace these are **Review wiki**,
+**Update wiki to match code**, and **Fix code to match wiki**; all three are blue with a gold ★.
+Navigation, Settings, and manual **Sync** stay ordinary buttons.
 
 ## Review strip
 
@@ -111,11 +119,19 @@ can carry:
 
 - the latest review job,
 - the highlight version and open/total counts,
-- watcher state,
+- manual-sync state,
 - recent development jobs.
 
 A changed highlight version triggers a reload of the current page and highlights. The stream is
 reopened when the active repository changes.
+
+### Manual sync
+
+Sync only runs when you press the button. There is no background timer, no sync when a
+repository is connected, and no sync when the app starts. Each press makes one poll request,
+refreshes both clones, and updates the badge. If code changed, open findings that reference those
+files become stale. Syncing does not start an AI review; press **Review wiki** when you want fresh
+results.
 
 ### Toasts
 

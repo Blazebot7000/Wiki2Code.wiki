@@ -78,7 +78,7 @@ The wizard lists repositories visible to the signed-in account. Filter the list,
 - tries to enable the wiki when it is disabled (this needs admin rights; read-only access still
   works if the wiki already exists),
 - clones the wiki repository,
-- starts a commit watcher for the repository.
+- leaves syncing manual — press **Sync** in the workspace to poll for changes.
 
 If the wiki has no pages, the repository is still connected but marked **wiki pending**. Create
 the first page on GitHub and press **Sync** in the workspace. GitHub does not allow cloning an
@@ -142,7 +142,7 @@ secrets/*.enc                encrypted provider keys and GitHub token
 ai-svc.json                  provider connections, selection, hidden models
 github-svc.json              connected repositories and development jobs
 review-svc.json              highlights, review jobs, version counter
-sync-svc.json                watcher state per repository
+sync-svc.json                manual sync state per repository
 gateway.json                 setup-complete flag and active repository
 ```
 

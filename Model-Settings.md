@@ -12,7 +12,8 @@ key, and adding or removing a provider updates the model list automatically.
 ## Model dropdown
 
 The dropdown in the workspace top bar shows the current model and a `Free` tag when applicable.
-Clicking it opens a provider-grouped list.
+Clicking it opens a provider-grouped list. Long names may be truncated to fit; hovering the
+trigger or any option shows the full model label in a tooltip.
 
 ### Grouping
 
@@ -26,9 +27,8 @@ Clicking it opens a provider-grouped list.
 
 Each option shows:
 
-- model label,
+- model label, with a tooltip containing the full name,
 - `Free` when the model costs nothing to use,
-- `★ Recommended` for provider-recommended models,
 - a check mark for the current selection.
 
 The trigger displays `No models visible` if the visible list is empty.
@@ -92,8 +92,8 @@ Models are grouped by connection exactly like the dropdown. Each group shows:
 - **Show** and **Hide** buttons that apply to the whole group,
 - one checkbox row per model.
 
-Rows include the model label and the `Free` / `★ Recommended` tags. Checking a row makes the
-model visible; unchecking hides it.
+Rows include the model label and, when applicable, the `Free` tag. Hovering a label shows its full
+name in a tooltip. Checking a row makes the model visible; unchecking hides it.
 
 #### Validation
 
@@ -108,8 +108,9 @@ model visible; unchecking hides it.
 - **Save** calls `PUT /api/models/visibility` with the hidden-model keys, applies the returned
   state, closes the dialog, and shows the toast `Model list updated.`
 - **Cancel**, the close button, and a backdrop click discard the draft changes.
-- If the saved selection is now hidden, the server chooses the recommended visible model or the
-  first visible one, so reviews always have a model.
+- If the saved selection is now hidden, the server prefers a provider-recommended visible model
+  (recommendation is internal metadata, not a visible tag), then the first visible one, so
+  reviews always have a model.
 
 ### Providers tab
 
@@ -207,15 +208,20 @@ The same model id can be offered by several providers, so the connection is part
 When a model is selected, the connection is stored too, so duplicate model ids route to the
 provider the user picked.
 
-## Free and recommended tags
+## Tags, tooltips, and model order
 
+- The UI renders only a `Free` tag, or no tag at all. The old `★ Recommended` tag has been
+  removed; recommendation is internal metadata used for ordering and fallback, never a badge.
+- Long model names keep their full text in a `title` tooltip on the dropdown trigger, each
+  dropdown option, and every Settings row.
 - **Ollama** models are always marked free.
 - **OpenRouter** models whose ids end in `:free` are marked free. OpenRouter catalogs are capped
   at 160 models and sorted Recommended → Free → id, so free options survive the cap.
 - **OpenCode Zen** free-tier models (`big-pickle` and ids ending in `-free`) are intentionally
   omitted from the catalog because they only work inside OpenCode itself; Wiki2Code lists the
   paid models that work with an API key.
-- **Recommended** flags come from provider-specific model patterns and sort to the top.
+- **Recommended** flags still come from provider-specific model patterns and sort to the top,
+  but they are not displayed.
 
 Provider model catalogs are captured when the connection is validated and saved. There is no
 in-place catalog refresh; remove and re-add a provider to pick up newly released models.

@@ -18,9 +18,9 @@ and keeps all state in a local data directory.
    (the key is validated before it is saved), sign in to GitHub, and connect a repository.
 2. **Read the wiki.** The workspace shows the selected repository's wiki in the main pane.
    Repositories live in the left sidebar; the model picker and settings sit in the top right.
-3. **Run a review.** `Review wiki` sends the wiki, block by block, to the selected model with
-   matching source excerpts. The model reports contradictions only — missing documentation,
-   style, and typos are ignored.
+3. **Run a review.** `Review wiki` — the blue button with a gold ★ — sends the wiki, block by
+   block, to the selected model with matching source excerpts. The model reports contradictions
+   only — missing documentation, style, and typos are ignored.
 4. **Inspect a finding.** Flagged blocks are highlighted inline. Hovering one opens a card that
    explains what the code actually does, how the wiki differs, and which files and lines were
    used.
@@ -29,22 +29,23 @@ and keeps all state in a local data directory.
    - **Fix code to match wiki** plans a change, creates a branch, applies edits, runs the
      project's install/build/test commands, commits, pushes, opens a pull request, and merges it.
    - **Dismiss** hides a finding you do not intend to act on.
-6. **Keep watching.** A background watcher polls the code and wiki repositories. Code changes
-   mark affected findings stale and trigger a review narrowed to the changed areas; wiki
-   changes trigger a recheck of the wiki. The new results replace the previous open findings.
+   - The two fix actions are blue ★ buttons because they call a paid model.
+6. **Sync when you want.** The app never polls repositories on its own. Press **Sync** to fetch
+   remote commits and refresh both clones; code changes mark affected findings stale. Syncing
+   never spends tokens — press **Review wiki** when you want fresh results.
 
 ## What is in the app
 
 | Area | What it does |
 | --- | --- |
 | **Setup wizard** | Validates and stores one or more AI provider connections, signs in to GitHub with device flow or a personal access token, and clones a repository plus its wiki. |
-| **Workspace** | Multi-repository sidebar, wiki page tabs, review progress, sync status, commit-watcher state, and a live development-cycle chip. |
+| **Workspace** | Multi-repository sidebar, wiki page tabs, review progress, manual sync status, and a live development-cycle chip. |
 | **Review** | Batched, block-anchored AI review with a per-run block and context budget. Findings survive failed batches; cancellation keeps existing highlights. |
 | **Hover details** | Severity, title, explanation, code references, staleness notice, and the three actions for each finding. |
 | **Wiki fixes** | One-block rewrite that preserves the block's markdown shape, committed with `docs: align "…" with the implementation`. |
 | **Code fixes** | Guarded development cycle with a visible step timeline and pull-request link. |
-| **Commit monitoring** | Every connected repository is watched. The watcher handles pending reviews, stale findings, and clone retries. |
-| **Model controls** | Provider-grouped model dropdown, `Free` / `★ Recommended` tags, and a settings dialog for choosing which models appear. Visibility is stored server-side. |
+| **Manual sync** | No repositories are polled in the background. **Sync** fetches new commits, refreshes clones, and marks affected findings stale. AI work only starts from a blue ★ button. |
+| **Model controls** | Provider-grouped model dropdown, a `Free` tag where applicable, full-name tooltips, and a settings dialog for choosing which models appear. Visibility is stored server-side. |
 | **Accessibility** | Keyboard-operable model listbox and dialogs, focus return, visible focus rings, reduced-motion support, and accessible contrast. |
 
 ## Architecture at a glance
@@ -72,7 +73,7 @@ and keeps all state in a local data directory.
 - **ai-svc** owns provider validation, chat adapters, the review engine, wiki rewrites, and
   code plans.
 - **review-svc** owns highlight, review-job, and version persistence.
-- **sync-svc** owns the commit watcher, staleness, and incremental review triggering.
+- **sync-svc** owns manual sync state and staleness detection.
 - **gateway** aggregates the services for the UI and streams a digest over
   `/api/events?repoId=…`.
 
@@ -100,8 +101,8 @@ See [Architecture](Architecture) for the full breakdown.
   exists.
 - Reviews are capped per run (batch size, block count, and code-context budget). Re-run the
   review after large wiki edits.
-- The wiki clone and the code clone are shallow/local copies. Use **Sync** to pick up changes
-  immediately instead of waiting for the watcher.
+- The wiki clone and the code clone are shallow/local copies. Use **Sync** to pick up changes;
+  nothing refreshes them in the background.
 - The development cycle merges through the GitHub API as the signed-in user, so branch
   protection and repository permissions still apply.
 - JSON stores are single-writer by design: each service owns exactly one state file.

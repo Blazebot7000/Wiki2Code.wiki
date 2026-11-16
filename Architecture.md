@@ -14,7 +14,7 @@ apps/
   github-svc/   GitHub auth, clones, wiki, code search, development cycle
   ai-svc/       provider validation, chat adapters, review engine, rewrites, plans
   review-svc/   highlight and review-job persistence
-  sync-svc/     commit watcher, staleness, incremental reviews
+  sync-svc/     manual sync, staleness detection
 libs/
   contracts/    shared domain types, service patterns, default ports
   markdown/     block parser shared by services and UI
@@ -29,7 +29,7 @@ libs/
 | github-svc | `4001` TCP | Device flow and PAT auth, remote repo listing, clones, sync and poll, wiki reads/writes, code tree/search/read, development-cycle execution. |
 | ai-svc | `4002` TCP | Provider validation and model discovery, chat calls, review jobs, wiki rewrites, code plans, model selection and visibility. |
 | review-svc | `4003` TCP | Highlights, review jobs, per-repository version counter, staleness. |
-| sync-svc | `4004` TCP | Per-repository watchers, pending reviews, incremental review triggering. |
+| sync-svc | `4004` TCP | Per-repository sync state and staleness marking; only runs when asked. |
 
 All listeners bind to `127.0.0.1`. The gateway accepts browser origins only on `localhost` or
 `127.0.0.1`, so a random website cannot drive the signed-in GitHub account.
@@ -48,7 +48,7 @@ React UI ──HTTP/SSE──► gateway ──TCP──► github-svc
 - The gateway forwards each request to the owning service with `sendTo(...)` and returns the
   result. Errors are translated into HTTP responses by the gateway's exception filter.
 - `GET /api/events?repoId=…` emits a digest every 2.5 seconds. The digest contains the latest
-  review job, the highlight version and counts, watcher state, and up to five development jobs.
+  review job, the highlight version and counts, sync state, and up to five development jobs.
   The UI reloads highlights when the version changes.
 - While a review or development job is running, the UI also polls that job every 2 seconds.
 
@@ -62,13 +62,17 @@ Each service is the single writer of its own file under the data directory:
 | `ai-svc.json` | ai-svc | Provider connections, selected model/provider, hidden model keys, review jobs. |
 | `github-svc.json` | github-svc | Connected repositories and the 20 most recent development jobs. |
 | `review-svc.json` | review-svc | Highlights, the 50 most recent review jobs, and a version counter. |
-| `sync-svc.json` | sync-svc | Watcher state per repository, including pending review paths. |
+| `sync-svc.json` | sync-svc | Sync state per repository: last checked time, last seen SHAs, errors. |
 | `secrets/*.enc` | ai-svc / github-svc | AES-256-GCM encrypted provider keys and GitHub token. |
 
 `repos/<owner>__<name>/code` and `repos/<owner>__<name>/wiki` hold the local clones. Repository
 ids are sanitized from `owner__name`.
 
 ## Review pipeline
+
+A review starts only from the **Review wiki** button (blue with a gold ★) or an explicit
+`POST /api/repos/:repoId/reviews` call. Connecting a repository, starting the app, and pressing
+**Sync** never start one.
 
 1. `POST /api/repos/:repoId/reviews` reaches ai-svc with a model. If no model is supplied, the
    saved selection is used.
@@ -91,11 +95,11 @@ ids are sanitized from `owner__name`.
 The model is explicitly instructed to report contradictions only — not missing documentation,
 style, typos, or speculation.
 
-## Commit monitoring
+## Manual sync
 
-`sync-svc` restores a watcher for every connected repository on startup, retrying while
-github-svc boots. Each watcher polls on a 60-second default interval (15-second minimum) and can
-also be ticked on demand by **Sync**.
+There are no watcher timers and no restore-on-boot. A repository is never polled until the user
+presses **Sync**, which calls `POST /api/repos/:repoId/sync-now` once. The older watch routes only
+record an enabled/interval value in sync state; they do not schedule work.
 
 For each tick, github-svc:
 
@@ -107,14 +111,12 @@ For each tick, github-svc:
 Then sync-svc:
 
 - marks open highlights stale when one of their code references matches a changed path,
-- starts an incremental review for code changes, narrowed to blocks related to the changed
-  paths,
-- starts a review for wiki changes (no path list, so all blocks are considered),
-- defers the review when one is already queued/running,
-- keeps a review pending when no model is available or the start fails, and retries on the next
-  tick.
+- stores the new SHAs and check time, or the error if the tick fails,
+- clears pending-review flags.
 
-A code change with no path diff (first clone or a recovered checkout) triggers a full review.
+A sync never calls ai-svc and never starts a review. A code change with no path diff refreshes
+the clone without marking anything stale. New findings appear only when the user presses
+**Review wiki**.
 
 ## Development cycle
 
@@ -151,6 +153,15 @@ All routes are under `/api`.
 | Highlights | `GET /repos/:id/highlights?pageSlug=…`, `GET /highlights/:id`, `PATCH /highlights/:id`, `POST /highlights/:id/fix-wiki`, `POST /highlights/:id/plan-code`, `POST /highlights/:id/fix-code` |
 | Development jobs | `GET /dev-jobs/:jobId`, `GET /repos/:id/dev-jobs` |
 | Events | `GET /events?repoId=…` (SSE) |
+
+`POST`/`DELETE /repos/:id/watch` update stored sync state only. They do not create timers, and the
+desktop app no longer calls them when connecting a repository.
+
+## Cost-gated AI actions
+
+Anything that calls a model is a blue button with a gold ★ and the tooltip `Runs AI and may incur
+provider costs`: **Review wiki**, **Update wiki to match code**, and **Fix code to match wiki**.
+Manual **Sync**, navigation, settings, and **Dismiss** never call a model.
 
 ## Safety rails
 

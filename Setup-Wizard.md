@@ -84,7 +84,7 @@ Paste a classic token with `repo` scope or a fine-grained token with contents an
 permissions, then choose **Sign in with token**. The token is verified before it is stored.
 
 Once signed in, an account card shows the avatar, display name, and `@login`, with a **Sign out**
-action. Signing out removes connected repositories, stops their watchers, deletes their local
+action. Signing out removes connected repositories, clears their sync state, deletes their local
 clones and findings, and clears the remote list.
 
 ### Repository picker
@@ -101,7 +101,7 @@ Connecting also:
 
 - tries to enable the wiki when it is disabled (best effort; this needs admin rights),
 - clones the wiki repository,
-- starts a background commit watcher.
+- leaves syncing manual, so nothing polls until you press **Sync**.
 
 Connecting a repository whose wiki has no pages still succeeds, but the repository is marked
 **wiki pending** and a warning explains that the first page must be created on GitHub. Use

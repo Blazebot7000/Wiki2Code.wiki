@@ -46,7 +46,8 @@ On success the dialog:
 3. refreshes the repository list,
 4. makes the new repository active.
 
-The gateway also records it as the active repository and starts a background watcher for it.
+The gateway also records it as the active repository. It does not start syncing; press **Sync**
+when you want to poll for remote changes.
 
 On failure the dialog stays open and shows the error above the list. Common causes are a missing
 GitHub token, insufficient repository access, or a failed clone.
@@ -58,7 +59,7 @@ GitHub token, insufficient repository access, or a failed clone.
   because read-only repositories can still have a usable wiki.
 - Clones the code into `repos/<owner>__<name>/code`.
 - Clones the wiki into `repos/<owner>__<name>/wiki`.
-- Starts the commit watcher with no immediate first tick.
+- Leaves syncing manual: nothing polls the repository until you press **Sync**.
 
 Reconnecting a repository that is already connected refreshes the existing record and clones
 rather than creating a duplicate. The dialog itself does not mark already-connected repositories;
