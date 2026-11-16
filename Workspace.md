@@ -49,8 +49,8 @@ From left to right:
 - **Sync** — runs an immediate watcher tick, refreshes both local clones from GitHub, reloads the
   page list and highlights, and shows a confirmation toast. Use this after creating the first
   wiki page or pushing changes outside the app.
-- **Settings** — opens the [Model Settings](Model-Settings) dialog. It is a separate button from
-  the model dropdown.
+- **Settings** — opens the [Model Settings](Model-Settings) dialog, where you can hide models and
+  connect or remove AI providers. It is a separate button from the model dropdown.
 - **Model dropdown** — grouped picker for the model used by reviews, wiki rewrites, and code
   plans. It is disabled while a review is running.
 - **Review wiki** — starts a full review of the active repository. It is disabled when there is

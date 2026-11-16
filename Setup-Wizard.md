@@ -56,9 +56,9 @@ drops its hidden-model entries and can change the selected model.
 ### Continue
 
 **Continue** is disabled until at least one provider is connected. Additional providers can be
-connected before continuing. After setup, the workspace exposes model visibility settings but
-not provider management; adding or removing provider connections later requires **Reset setup**
-or the HTTP API.
+connected before continuing. After setup, provider connections can be added or removed any time
+from the **Providers** tab of the [Settings dialog](Model-Settings); **Reset setup** is only
+needed to rerun the whole wizard, including GitHub sign-in.
 
 ## Step 2 — GitHub & repository
 

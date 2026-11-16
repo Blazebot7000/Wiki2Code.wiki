@@ -114,5 +114,5 @@ See [Architecture](Architecture) for the full breakdown.
 - [Workspace](Workspace) — the main application window.
 - [Review and Fixes](Review-and-Fixes) — review behavior, findings, and both fix paths.
 - [Connect Repository](Connect-Repository) — the repository picker dialog.
-- [Model Settings](Model-Settings) — the model dropdown and visibility dialog.
+- [Model Settings](Model-Settings) — the model dropdown, visibility controls, and provider connections.
 - [Dev Cycle Job](Dev-Cycle-Job) — the code-fix timeline dialog.

@@ -1,11 +1,13 @@
 # Model Settings
 
-Wiki2Code separates two things:
+Wiki2Code separates three things:
 
 - **Model selection** — which model reviews, rewrites, and plans right now.
 - **Model visibility** — which models are listed in the dropdown at all.
+- **Provider connections** — which AI services and keys are available.
 
-Both are persisted server-side. Hiding a model never removes its provider connection or API key.
+All three are persisted server-side. Hiding a model never removes its provider connection or API
+key, and adding or removing a provider updates the model list automatically.
 
 ## Model dropdown
 
@@ -48,15 +50,32 @@ The trigger displays `No models visible` if the visible list is empty.
 
 ### Footer action
 
-**Manage models…** closes the dropdown and opens the Model Settings dialog.
+**Manage models & providers…** closes the dropdown and opens the Settings dialog.
 
-## Model Settings dialog
+## Settings dialog
 
-Open it with **Settings** in the top bar or **Manage models…** in the dropdown.
+Open it with **Settings** in the top bar or **Manage models & providers…** in the dropdown.
 
-The dialog lists **all** models from connected providers, including hidden ones.
+The dialog has two tabs:
 
-### Header and toolbar
+- **Models** — choose which models appear in the dropdown.
+- **Providers (N)** — connect, inspect, and remove AI providers. `N` is the number of
+  connected connections.
+
+Switching tabs does not discard model-visibility edits; each tab keeps its own state until the
+dialog closes.
+
+### Tabs and keyboard
+
+The tabs use `role="tablist"` / `role="tab"` / `role="tabpanel"` with `aria-selected` and
+`aria-controls`. ArrowLeft and ArrowRight move between tabs and focus the newly selected tab.
+Clicking a tab also selects it.
+
+### Models tab
+
+The Models tab lists **all** models from connected providers, including hidden ones.
+
+#### Toolbar
 
 - Explains that visibility only affects the dropdown, not providers or keys.
 - **Filter models…** searches model labels and ids. It is auto-focused.
@@ -64,7 +83,7 @@ The dialog lists **all** models from connected providers, including hidden ones.
 - **Hide all** hides every model in the draft.
 - A live count reports `<visible> of <total> models visible`.
 
-### Groups
+#### Groups
 
 Models are grouped by connection exactly like the dropdown. Each group shows:
 
@@ -76,13 +95,15 @@ Models are grouped by connection exactly like the dropdown. Each group shows:
 Rows include the model label and the `Free` / `★ Recommended` tags. Checking a row makes the
 model visible; unchecking hides it.
 
-### Validation
+#### Validation
 
 - The **Save** button is disabled while saving or when every model is hidden.
 - Hiding every model shows: "Keep at least one model visible so reviews and fixes can run."
 - The server enforces the same rule and rejects an all-hidden payload.
+- If no models exist yet, the tab shows a short message and a **Connect a provider** button
+  that switches to the Providers tab.
 
-### Saving and cancelling
+#### Saving and cancelling
 
 - **Save** calls `PUT /api/models/visibility` with the hidden-model keys, applies the returned
   state, closes the dialog, and shows the toast `Model list updated.`
@@ -90,14 +111,82 @@ model visible; unchecking hides it.
 - If the saved selection is now hidden, the server chooses the recommended visible model or the
   first visible one, so reviews always have a model.
 
+### Providers tab
+
+The Providers tab manages connections without leaving the workspace.
+
+#### Connected providers
+
+Each connection row shows:
+
+- a status dot,
+- the connection label and provider name,
+- the masked API key (`local` for keyless providers such as Ollama),
+- the number of models captured from that provider,
+- **Remove**.
+
+**Remove** is disabled when only one connection remains, with the tooltip
+"Keep at least one provider connected", because reviews and fixes need a model. A hint explains
+the rule while exactly one connection is present.
+
+#### Connect a provider
+
+The panel shows a compact card for every provider definition: OpenAI, Anthropic, Google Gemini,
+OpenRouter, OpenCode Zen, and Ollama. Cards show `N connected` when that provider already has
+connections, and otherwise whether it needs an API key or is local.
+
+Choosing a card reveals the same fields as the setup wizard:
+
+- **API key** for providers that require one, with a link to the provider's key page,
+- **Base URL (optional)** pre-filled with the provider default as placeholder,
+- **Label (optional)** to distinguish multiple connections to the same provider (for example,
+  two OpenRouter accounts).
+
+**Validate & connect** first calls `POST /api/providers/validate` and only saves with
+`POST /api/providers` when validation succeeds. The button is disabled while a key is required
+but empty. Success shows
+`<label> connected — N models available.` and clears the key and label fields. Failures show the
+validation or API message inline. Keys are stored encrypted; the UI only ever sees the masked
+form.
+
+#### Removing a provider
+
+**Remove** calls `DELETE /api/providers/:id`. The list and model catalog refresh immediately, so:
+
+- the provider disappears from the Models tab and the dropdown,
+- model visibility keys for that connection are dropped from the local draft,
+- if the removed connection owned the selected model, the server falls back to another visible
+  model.
+
+#### When provider changes are blocked
+
+While a review is running, provider changes are disabled on the Providers tab, with the warning
+"A review is running. Provider changes are disabled until it finishes." This prevents a job
+from losing its model mid-run.
+
+#### Provider changes and the workspace
+
+After every add or remove the dialog refetches `GET /api/providers` and `GET /api/models` and
+hands the new model state to the workspace. The top-bar model switcher and status bar update
+without a page reload.
+
 ### Focus behavior
 
 The dialog is a modal dialog (`role="dialog"`, `aria-modal="true"`):
 
-- focus moves into the search field when it opens,
+- focus moves into the search field when it opens on the Models tab,
 - Tab and Shift+Tab stay inside the dialog,
 - Escape closes it,
 - on unmount, focus returns to the element that opened the dialog.
+
+The footer adapts to the tab: **Cancel** / **Save** on Models, **Done** on Providers.
+
+## Connecting providers outside the wizard
+
+The Providers tab reuses the wizard's validate-then-connect flow, so the same rules apply:
+a connection is only saved after its key (or local endpoint) responds successfully, and the
+provider catalog is captured at that moment. Removing the last remaining connection is blocked
+in the UI; at least one model-capable provider must stay connected for reviews and fixes.
 
 ## How visibility is stored
 
