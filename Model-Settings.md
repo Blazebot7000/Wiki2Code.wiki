@@ -124,7 +124,13 @@ Each connection row shows:
 - the connection label and provider name,
 - the masked API key (`local` for keyless providers such as Ollama),
 - the number of models captured from that provider,
-- **Remove**.
+- **Refresh** and **Remove**.
+
+**Refresh** re-validates the stored connection with its saved key (no key re-entry) and replaces
+its model list with the provider's current catalog, so newly released models appear without
+removing and re-adding the connection. The saved selection and hidden-model keys are preserved;
+a key that no longer validates marks the connection invalid and shows the provider's message
+inline.
 
 **Remove** is disabled when only one connection remains, with the tooltip
 "Keep at least one provider connected", because reviews and fixes need a model. A hint explains
@@ -167,8 +173,8 @@ from losing its model mid-run.
 
 #### Provider changes and the workspace
 
-After every add or remove the dialog refetches `GET /api/providers` and `GET /api/models` and
-hands the new model state to the workspace. The top-bar model switcher and status bar update
+After every add, refresh, or remove the dialog refetches `GET /api/providers` and `GET /api/models`
+and hands the new model state to the workspace. The top-bar model switcher and status bar update
 without a page reload.
 
 #### Rate-limit fallback and the switcher
@@ -224,7 +230,8 @@ provider the user picked.
 - Long model names keep their full text in a `title` tooltip on the dropdown trigger, each
   dropdown option, and every Settings row.
 - **Ollama** models are always marked free.
-- **OpenRouter** models whose ids end in `:free` are marked free. OpenRouter catalogs are capped
+- **OpenRouter** models whose ids end in `:free` are marked free, and so is the Free Models
+  Router alias `openrouter/free` (its id does not use the suffix). OpenRouter catalogs are capped
   at 160 models and sorted Recommended → Free → id, so free options survive the cap.
 - **OpenCode Zen** free-tier models (`big-pickle` and ids ending in `-free`) are intentionally
   omitted from the catalog because they only work inside OpenCode itself; Wiki2Code lists the
@@ -232,8 +239,9 @@ provider the user picked.
 - **Recommended** flags still come from provider-specific model patterns and sort to the top,
   but they are not displayed.
 
-Provider model catalogs are captured when the connection is validated and saved. There is no
-in-place catalog refresh; remove and re-add a provider to pick up newly released models.
+Provider model catalogs are captured when the connection is validated and saved. Use **Refresh** on
+the Providers tab to re-fetch a catalog with the stored key; removing and re-adding the provider
+also works but is not required.
 
 ## Related
 
