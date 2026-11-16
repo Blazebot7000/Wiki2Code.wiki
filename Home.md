@@ -18,9 +18,11 @@ and keeps all state in a local data directory.
    (the key is validated before it is saved), sign in to GitHub, and connect a repository.
 2. **Read the wiki.** The workspace shows the selected repository's wiki in the main pane.
    Repositories live in the left sidebar; the model picker and settings sit in the top right.
-3. **Run a review.** `Review wiki` — the blue button with a gold ★ — sends the wiki, block by
-   block, to the selected model with matching source excerpts. The model reports contradictions
-   only — missing documentation, style, and typos are ignored.
+3. **Run a review.** `Review this page`, `Review whole wiki`, or the right-click `Review
+   selection` action — all blue buttons with a gold ★ — send the wiki, block by block, to the
+   selected model with matching source excerpts. The model reports contradictions only — missing
+   documentation, style, and typos are ignored. If a model hits a rate limit, the next visible
+   model picks up the unfinished batch instead of restarting the review.
 4. **Inspect a finding.** Flagged blocks are highlighted inline. Hovering one opens a card that
    explains what the code actually does, how the wiki differs, and which files and lines were
    used.
@@ -32,7 +34,8 @@ and keeps all state in a local data directory.
    - The two fix actions are blue ★ buttons because they call a paid model.
 6. **Sync when you want.** The app never polls repositories on its own. Press **Sync** to fetch
    remote commits and refresh both clones; code changes mark affected findings stale. Syncing
-   never spends tokens — press **Review wiki** when you want fresh results.
+   never spends tokens — press **Review this page** or **Review whole wiki** when you want fresh
+   results.
 
 ## What is in the app
 
@@ -40,7 +43,7 @@ and keeps all state in a local data directory.
 | --- | --- |
 | **Setup wizard** | Validates and stores one or more AI provider connections, signs in to GitHub with device flow or a personal access token, and clones a repository plus its wiki. |
 | **Workspace** | Multi-repository sidebar, wiki page tabs, review progress, manual sync status, and a live development-cycle chip. |
-| **Review** | Batched, block-anchored AI review with a per-run block and context budget. Findings survive failed batches; cancellation keeps existing highlights. |
+| **Review** | Batched, block-anchored AI review of the whole wiki, one page, or selected text. Findings survive failed batches; cancellation keeps existing highlights. Rate-limited batches continue on the next visible model. |
 | **Hover details** | Severity, title, explanation, code references, staleness notice, and the three actions for each finding. |
 | **Wiki fixes** | One-block rewrite that preserves the block's markdown shape, committed with `docs: align "…" with the implementation`. |
 | **Code fixes** | Guarded development cycle with a visible step timeline and pull-request link. |

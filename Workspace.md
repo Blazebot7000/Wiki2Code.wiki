@@ -6,7 +6,7 @@ left, the selected wiki in the centre, and review/sync/model controls above it.
 ```
 ┌──────────────┬────────────────────────────────────────────────────────┐
 │ Repositories │ repository · page title        Sync · Settings · Model │
-│              │                                        Review wiki      │
+│              │                                Review page · whole wiki │
 │  owner/name  ├────────────────────────────────────────────────────────┤
 │  owner/name  │ review progress / result strip                         │
 │              ├────────────────────────────────────────────────────────┤
@@ -56,13 +56,17 @@ From left to right:
 - **Model dropdown** — grouped picker for the model used by reviews, wiki rewrites, and code
   plans. It is disabled while a review is running. Long labels are truncated in the layout, so
   hovering the trigger or an option shows the full model name in a tooltip.
-- **Review wiki** — starts a full review of the active repository. It is an AI action, so it is a
-  blue button with a gold ★ and the tooltip `Runs AI and may incur provider costs`. It is disabled
-  when there is no active repository or a review is already queued/running.
+- **Review this page** — starts a review of only the open page. It is an AI action, so it is a
+  blue button with a gold ★ and the tooltip `Runs AI on this page only and may incur provider
+  costs`. It is disabled when there is no open page or a review is already queued/running.
+- **Review whole wiki** — starts a full review of every page in the active repository. It is a
+  blue ★ button with the tooltip `Runs AI and may incur provider costs`, and is disabled when
+  there is no active repository or a review is already queued/running.
 
-Every action that calls a model costs money. In the workspace these are **Review wiki**,
-**Update wiki to match code**, and **Fix code to match wiki**; all three are blue with a gold ★.
-Navigation, Settings, and manual **Sync** stay ordinary buttons.
+Every action that calls a model costs money. In the workspace these are **Review this page**,
+**Review whole wiki**, **Review selection** (right-click menu), **Update wiki to match code**, and
+**Fix code to match wiki**; all are blue with a gold ★. Navigation, Settings, and manual **Sync**
+stay ordinary buttons.
 
 ## Review strip
 
@@ -71,7 +75,14 @@ While a review is queued or running, a strip below the top bar shows:
 - a spinner and the current stage,
 - a progress bar based on `progress / total`,
 - the numeric progress,
+- the model currently doing the work when a fallback is active, shown as `now <model>`; its
+  tooltip lists the whole chain, for example `model-a → model-b`,
 - **Cancel**, which requests cancellation. Existing highlights are kept.
+
+If a model hits a rate limit, the stage reads `Rate limit reached — continuing with <model>` and
+the review continues with the next model from the same unfinished batch. The completed summary
+also states how many rate limits were hit, for example `Hit 1 rate limit and continued with
+model-b.`
 
 When the job ends, the strip shows either the number of findings, a failure message, or a
 cancellation notice, plus **Dismiss** to clear the strip.
@@ -94,6 +105,10 @@ wiki until its first page exists. After creating it, press **Sync**.
 - Blocks with findings get a severity style and a small label: **Note**, **Warning**, or
   **Mismatch**. Stale findings get an additional style.
 - Hovering a flagged block opens the [Review and Fixes](Review-and-Fixes) details card.
+- Select wiki text and right-click it to open a small menu with **Review selection**. That starts
+  a selection-scoped review of only the blocks the selection touches, using the same blue ★ AI
+  style. The browser and desktop builds both use this menu; the desktop window suppresses
+  Electron's native text menu for that click. Dismiss the menu with Escape or a click elsewhere.
 - Loading a page shows a **Loading page…** indicator. Failures clear the page and show a toast.
 
 ### Empty wiki
@@ -130,14 +145,16 @@ reopened when the active repository changes.
 Sync only runs when you press the button. There is no background timer, no sync when a
 repository is connected, and no sync when the app starts. Each press makes one poll request,
 refreshes both clones, and updates the badge. If code changed, open findings that reference those
-files become stale. Syncing does not start an AI review; press **Review wiki** when you want fresh
-results.
+files become stale. Syncing does not start an AI review; press **Review this page** or **Review
+whole wiki** when you want fresh results.
 
 ### Toasts
 
 Success and error messages appear as a status toast and disappear after six seconds. Typical
-messages include `Repository synced from GitHub.`, `Review started. Highlights will appear as
-pages are checked.`, `Wiki updated in commit 1a2b3c4.`, and provider or GitHub errors.
+messages include `Repository synced from GitHub.`, `Reviewing this page. Highlights will appear
+when it finishes.`, `Reviewing the whole wiki. Highlights will appear as pages are checked.`,
+`Reviewing the selected text. Findings will appear on its blocks.`, `Wiki updated in commit
+1a2b3c4.`, and provider or GitHub errors.
 
 ### Keyboard and accessibility
 

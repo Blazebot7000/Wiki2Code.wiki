@@ -70,30 +70,43 @@ ids are sanitized from `owner__name`.
 
 ## Review pipeline
 
-A review starts only from the **Review wiki** button (blue with a gold ★) or an explicit
-`POST /api/repos/:repoId/reviews` call. Connecting a repository, starting the app, and pressing
-**Sync** never start one.
+A review starts only from **Review this page**, **Review whole wiki**, the right-click **Review
+selection** action (all blue with a gold ★), or an explicit `POST /api/repos/:repoId/reviews`
+call. Connecting a repository, starting the app, and pressing **Sync** never start one.
 
-1. `POST /api/repos/:repoId/reviews` reaches ai-svc with a model. If no model is supplied, the
-   saved selection is used.
+1. `POST /api/repos/:repoId/reviews` reaches ai-svc with a model, provider, and scope (`whole`,
+   `page`, or `selection`). Page and selection scopes require `pageSlug`; selection reviews also
+   carry the selected text and/or block IDs. If no model is supplied, the saved selection is
+   used.
 2. ai-svc creates a `ReviewJob` in review-svc and returns immediately. The work continues in the
    background.
-3. `parseBlocks` splits every wiki page into headings, paragraphs, code fences, lists, quotes,
-   and tables. Horizontal rules and empty blocks are skipped.
+3. `parseBlocks` splits the pages in scope into headings, paragraphs, code fences, lists, quotes,
+   and tables. Horizontal rules and empty blocks are skipped. A selection review keeps only the
+   blocks the selection touches.
 4. Blocks are chunked by character budget (4200) and batches of at most five blocks.
 5. For each batch, ai-svc searches the repository for terms from the block text, reads up to six
    matching files (first 220 lines, 18,000-character budget), and asks the selected model for
-   findings as JSON.
+   findings as JSON. A rate-limit failure retries the same batch on the next model in the chain.
 6. A finding is accepted only when it targets a block in the batch, has an explanation, and
    cites files that exist in the repository tree. At most five references are kept.
 7. If every batch for a page succeeds, the page's open and stale highlights are replaced with
-   the new findings. Resolved and dismissed highlights are preserved. If a batch failed, the
-   previous highlights for that page are kept.
+   the new findings. Resolved and dismissed highlights are preserved. Selection reviews replace
+   only highlights on the reviewed blocks. If a batch failed, the previous highlights for that
+   page are kept.
 8. The job finishes as `completed`, `failed`, or `cancelled`. A partial failure reports how many
    batches failed. Cancelling before the write phase keeps existing highlights.
 
 The model is explicitly instructed to report contradictions only — not missing documentation,
 style, typos, or speculation.
+
+## Rate-limit fallback
+
+ai-svc builds an ordered chain: the requested model and provider first, then visible models from
+other connections, then the remaining visible models from the same connection. When a batch
+fails with a 429 or a quota/overload-style message, the engine advances to the next model and
+retries that same batch, so completed work is not repeated. A successful fallback is persisted as
+the selected model. Other errors do not trigger a fallback; if the chain is exhausted, the batch
+is recorded as failed and the page keeps its previous highlights.
 
 ## Manual sync
 
@@ -116,7 +129,7 @@ Then sync-svc:
 
 A sync never calls ai-svc and never starts a review. A code change with no path diff refreshes
 the clone without marking anything stale. New findings appear only when the user presses
-**Review wiki**.
+**Review this page** or **Review whole wiki**.
 
 ## Development cycle
 
@@ -160,8 +173,9 @@ desktop app no longer calls them when connecting a repository.
 ## Cost-gated AI actions
 
 Anything that calls a model is a blue button with a gold ★ and the tooltip `Runs AI and may incur
-provider costs`: **Review wiki**, **Update wiki to match code**, and **Fix code to match wiki**.
-Manual **Sync**, navigation, settings, and **Dismiss** never call a model.
+provider costs`: **Review this page**, **Review whole wiki**, **Review selection**, **Update wiki
+to match code**, and **Fix code to match wiki**. Manual **Sync**, navigation, settings, and
+**Dismiss** never call a model.
 
 ## Safety rails
 

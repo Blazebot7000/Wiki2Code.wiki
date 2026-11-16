@@ -171,6 +171,15 @@ After every add or remove the dialog refetches `GET /api/providers` and `GET /ap
 hands the new model state to the workspace. The top-bar model switcher and status bar update
 without a page reload.
 
+#### Rate-limit fallback and the switcher
+
+When a review hits a rate limit, ai-svc tries the requested model first, then visible models from
+other connections, then the remaining models from the same connection, retrying the unfinished
+batch each time. The successful fallback is saved as the selected model, so later reviews and
+fixes avoid the exhausted one. While the job is active, the top-bar switcher follows the model
+doing the work; a completed historical job from the event stream does not override a choice you
+made afterwards.
+
 ### Focus behavior
 
 The dialog is a modal dialog (`role="dialog"`, `aria-modal="true"`):

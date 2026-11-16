@@ -178,7 +178,7 @@ the data directory while the app is closed.
 | Electron binary is missing | Run `node tools/ensure-electron.mjs`. |
 | Window never finishes starting | Check that ports 3000 and 4001–4004 are free and that the service logs show a successful start. |
 | Provider connection is rejected | Confirm the key, the optional base URL, and any provider-side quota. For Ollama, confirm it is running and reachable. |
-| Review fails immediately | Check the provider quota/rate limit. A failed run leaves existing highlights in place; retry with the same or another model. |
+| Review fails immediately | Check the provider quota/rate limit. A rate-limited batch automatically continues on the next visible model; if every model is exhausted, the page keeps its existing highlights. Retry with the same or another model after quota returns. |
 | **The wiki is not available locally yet** | Enable the wiki, create its first page on GitHub, then press **Sync**. |
 | Wiki changes do not appear | Press **Sync** in the top bar. It polls for remote commits and refreshes both local clones. |
 | **Fix code** refuses to start | The local checkout has uncommitted changes. Commit or discard them, then retry. |
